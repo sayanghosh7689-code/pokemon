@@ -292,7 +292,9 @@ def main() -> None:
     server_thread.start()
     print(f"Bridge listening on http://127.0.0.1:{args.port} for {project_dir.name}", flush=True)
 
-    os.chdir(code_dir)
+    main_src = main_script.read_text(encoding="utf-8", errors="ignore")
+    run_cwd = code_dir if ("'..'" in main_src or '".."' in main_src) else project_dir
+    os.chdir(run_cwd)
     sys.path.insert(0, str(code_dir))
     try:
         runpy.run_path(str(main_script), run_name="__main__")
