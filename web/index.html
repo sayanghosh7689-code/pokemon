@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monster Hunter Web Arcade</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .layout {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 22px; }
+    .badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #334155;
+    }
+    .badge.running { background: rgba(34, 197, 94, 0.2); color: var(--green); border: 1px solid var(--green); }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    select, button, input {
+      font-family: inherit;
+      font-size: 14px;
+    }
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+    .btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.primary:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .cabinet {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .screen {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+    }
+    .screen:focus { border-color: var(--primary); }
+    .screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+    .placeholder {
+      color: var(--muted);
+      text-align: center;
+      padding: 24px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(2, 36px);
+      gap: 4px;
+    }
+    .ctrl-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      padding: 8px 12px;
+      user-select: none;
+      touch-action: none;
+    }
+    .ctrl-btn:active, .ctrl-btn.pressed { background: var(--primary); border-color: var(--primary); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 14px;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .error { color: var(--red); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <header>
+      <div class="title-row">
+        <h1>Monster Hunter</h1>
+        <span id="status-badge" class="badge">Stopped</span>
+      </div>
+      <div class="toolbar">
+        <select id="stage-select"></select>
+        <label style="font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px;">
+          FPS <input id="fps-input" type="number" min="10" max="60" value="30" style="width:62px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:5px 8px;" />
+        </label>
+        <label style="font-size:13px; color:var(--muted); display:flex; align-items:center; gap:5px; cursor:pointer;">
+          <input id="mute-check" type="checkbox" /> Mute
+        </label>
+        <button id="start-btn" class="btn primary" type="button">Start game</button>
+        <button id="stop-btn" class="btn" type="button" disabled>Stop</button>
+      </div>
+    </header>
+
+    <div id="error-box" class="error"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="play" type="button">Play</button>
+      <button class="tab-btn" data-tab="dex" type="button">Monsterdex</button>
+    </div>
+
+    <section id="tab-play" class="panel active">
+      <div class="cabinet">
+        <div id="screen" class="screen" tabindex="0">
+          <div id="placeholder" class="placeholder">Click <strong>Start game</strong> to play in your browser.</div>
+          <img id="stream-img" style="display:none;" alt="Game stream" />
+        </div>
+        <div class="controls">
+          <div class="dpad">
+            <div></div>
+            <button class="ctrl-btn" data-code="ArrowUp" type="button">&#9650;</button>
+            <div></div>
+            <button class="ctrl-btn" data-code="ArrowLeft" type="button">&#9664;</button>
+            <button class="ctrl-btn" data-code="ArrowDown" type="button">&#9660;</button>
+            <button class="ctrl-btn" data-code="ArrowRight" type="button">&#9654;</button>
+          </div>
+          <div class="actions">
+            <button class="ctrl-btn" data-tap="Space" type="button">Space · Interact / Select</button>
+            <button class="ctrl-btn" data-tap="Enter" type="button">Enter · Monsterdex</button>
+            <button class="ctrl-btn" data-tap="Escape" type="button">Esc · Back</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-dex" class="panel">
+      <table>
+        <thead>
+          <tr><th>Icon</th><th>Monster</th><th>Element</th><th>HP</th><th>Energy</th><th>Attack</th><th>Defense</th><th>Speed</th><th>Evolution</th></tr>
+        </thead>
+        <tbody id="dex-body"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const stageSelect = document.getElementById("stage-select");
+    const fpsInput = document.getElementById("fps-input");
+    const muteCheck = document.getElementById("mute-check");
+    const startBtn = document.getElementById("start-btn");
+    const stopBtn = document.getElementById("stop-btn");
+    const statusBadge = document.getElementById("status-badge");
+    const errorBox = document.getElementById("error-box");
+    const screen = document.getElementById("screen");
+    const streamImg = document.getElementById("stream-img");
+    const placeholder = document.getElementById("placeholder");
+    const dexBody = document.getElementById("dex-body");
+
+    const KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD", "Space", "Enter", "Escape"]);
+    let isRunning = false;
+
+    const sendInput = (payload) => {
+      if (!isRunning) return;
+      fetch("/input", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    };
+
+    async function loadStages() {
+      const res = await fetch("/api/stages");
+      const data = await res.json();
+      stageSelect.innerHTML = "";
+      for (const s of data.stages) {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        if (s === data.default) opt.selected = true;
+        stageSelect.appendChild(opt);
+      }
+      loadDex();
+    }
+
+    async function loadDex() {
+      const stage = stageSelect.value;
+      const res = await fetch(`/api/monsterdex?stage=${encodeURIComponent(stage)}`);
+      const data = await res.json();
+      dexBody.innerHTML = "";
+      for (const [name, info] of Object.entries(data.monsters || {})) {
+        const st = info.stats;
+        const evo = info.evolve ? `${info.evolve[0]} (Lv ${info.evolve[1]})` : "Final form";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><img src="/api/icon/${encodeURIComponent(stage)}/${encodeURIComponent(name)}.png" width="36" height="36" alt="${name}" /></td>
+          <td><strong>${name}</strong></td>
+          <td>${st.element}</td>
+          <td>${st.max_health}</td>
+          <td>${st.max_energy}</td>
+          <td>${st.attack}</td>
+          <td>${st.defense}</td>
+          <td>${st.speed}</td>
+          <td>${evo}</td>
+        `;
+        dexBody.appendChild(tr);
+      }
+    }
+
+    function setRunningUI(running, stage) {
+      isRunning = running;
+      statusBadge.textContent = running ? `Running · ${stage}` : "Stopped";
+      statusBadge.classList.toggle("running", running);
+      startBtn.textContent = running ? "Restart game" : "Start game";
+      stopBtn.disabled = !running;
+      if (running) {
+        placeholder.style.display = "none";
+        streamImg.style.display = "block";
+        streamImg.src = `/stream?t=${Date.now()}`;
+      } else {
+        streamImg.style.display = "none";
+        streamImg.removeAttribute("src");
+        placeholder.style.display = "block";
+      }
+    }
+
+    startBtn.onclick = async () => {
+      errorBox.textContent = "";
+      startBtn.disabled = true;
+      try {
+        const res = await fetch("/api/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            stage: stageSelect.value,
+            fps: Number(fpsInput.value || 30),
+            mute: muteCheck.checked,
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          errorBox.textContent = data.message || "Failed to start game.";
+          setRunningUI(false, stageSelect.value);
+        } else {
+          setRunningUI(true, stageSelect.value);
+          screen.focus();
+        }
+      } finally {
+        startBtn.disabled = false;
+      }
+    };
+
+    stopBtn.onclick = async () => {
+      await fetch("/api/stop", { method: "POST", body: "{}" });
+      setRunningUI(false, stageSelect.value);
+    };
+
+    stageSelect.onchange = loadDex;
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      };
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (!isRunning || !KEYS.has(e.code)) return;
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+      e.preventDefault();
+      if (!e.repeat) sendInput({ type: "keydown", code: e.code });
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (!isRunning || !KEYS.has(e.code)) return;
+      e.preventDefault();
+      sendInput({ type: "keyup", code: e.code });
+    });
+
+    window.addEventListener("blur", () => sendInput({ type: "release_all" }));
+
+    document.querySelectorAll(".ctrl-btn").forEach((btn) => {
+      if (btn.dataset.code) {
+        btn.onpointerdown = (e) => { e.preventDefault(); btn.classList.add("pressed"); sendInput({ type: "keydown", code: btn.dataset.code }); };
+        const up = () => { btn.classList.remove("pressed"); sendInput({ type: "keyup", code: btn.dataset.code }); };
+        btn.onpointerup = up;
+        btn.onpointerleave = up;
+        btn.onpointercancel = up;
+      } else if (btn.dataset.tap) {
+        btn.onclick = () => sendInput({ type: "tap", code: btn.dataset.tap });
+      }
+    });
+
+    loadStages();
+  </script>
+</body>
+</html>
