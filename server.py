@@ -260,6 +260,27 @@ def make_handler(manager: GameManager):
                 self._send_json(404, {"error": "icon not found"})
                 return
 
+            if path == "/snapshot":
+                with manager.lock:
+                    port = manager.port
+                if port is None:
+                    self._send_json(503, {"error": "game not running"})
+                    return
+                try:
+                    with urllib.request.urlopen(f"http://127.0.0.1:{port}/snapshot", timeout=2) as upstream:
+                        data = upstream.read()
+                        self.close_connection = True
+                        self.send_response(200)
+                        self.send_header("Content-Type", "image/jpeg")
+                        self.send_header("Cache-Control", "no-store")
+                        self.send_header("Content-Length", str(len(data)))
+                        self.send_header("Connection", "close")
+                        self.end_headers()
+                        self.wfile.write(data)
+                except Exception:
+                    self._send_json(503, {"error": "snapshot unavailable"})
+                return
+
             if path == "/stream":
                 with manager.lock:
                     port = manager.port

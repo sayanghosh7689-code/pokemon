@@ -257,6 +257,30 @@
 
     const KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD", "Space", "Enter", "Escape"]);
     let isRunning = false;
+    let pollTimer = null;
+
+    function stopPolling() {
+      if (pollTimer) {
+        clearTimeout(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    function startSnapshotPolling() {
+      stopPolling();
+      if (!isRunning) return;
+      const nextFrame = () => {
+        if (!isRunning) return;
+        streamImg.onload = () => {
+          if (isRunning) pollTimer = setTimeout(nextFrame, 80);
+        };
+        streamImg.onerror = () => {
+          if (isRunning) pollTimer = setTimeout(nextFrame, 300);
+        };
+        streamImg.src = `/snapshot?t=${Date.now()}`;
+      };
+      nextFrame();
+    }
 
     const sendInput = (payload) => {
       if (!isRunning) return;
@@ -311,11 +335,21 @@
       statusBadge.classList.toggle("running", running);
       startBtn.textContent = running ? "Restart game" : "Start game";
       stopBtn.disabled = !running;
+      stopPolling();
       if (running) {
         placeholder.style.display = "none";
         streamImg.style.display = "block";
+        streamImg.onload = null;
+        streamImg.onerror = () => startSnapshotPolling();
         streamImg.src = `/stream?t=${Date.now()}`;
+        setTimeout(() => {
+          if (isRunning && streamImg.naturalWidth === 0) {
+            startSnapshotPolling();
+          }
+        }, 1500);
       } else {
+        streamImg.onload = null;
+        streamImg.onerror = null;
         streamImg.style.display = "none";
         streamImg.removeAttribute("src");
         placeholder.style.display = "block";
