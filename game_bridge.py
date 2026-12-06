@@ -94,7 +94,17 @@ def main() -> None:
     orig_get_just_pressed = getattr(pygame.key, "get_just_pressed", None)
     orig_display_update = pygame.display.update
     orig_display_flip = pygame.display.flip
-    orig_clock_tick = pygame.time.Clock.tick
+    orig_clock_cls = pygame.time.Clock
+
+    class _CappedClock:
+        def __init__(self, *c_args, **c_kwargs) -> None:
+            self._clock = orig_clock_cls(*c_args, **c_kwargs)
+
+        def tick(self, framerate: float = 0) -> int:
+            return self._clock.tick(framerate or args.fps)
+
+        def __getattr__(self, name: str):
+            return getattr(self._clock, name)
 
     def capture_frame() -> None:
         nonlocal latest_jpeg, frame_seq, last_encode_time
@@ -155,7 +165,7 @@ def main() -> None:
         pygame.key.get_just_pressed = hooked_get_just_pressed
     pygame.display.update = hooked_display_update
     pygame.display.flip = hooked_display_flip
-    pygame.time.Clock.tick = lambda self, framerate=0: orig_clock_tick(self, framerate or args.fps)
+    pygame.time.Clock = _CappedClock
 
     class BridgeHandler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
