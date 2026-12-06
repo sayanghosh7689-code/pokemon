@@ -189,7 +189,6 @@
         <span id="status-badge" class="badge">Stopped</span>
       </div>
       <div class="toolbar">
-        <select id="stage-select"></select>
         <label style="font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px;">
           FPS <input id="fps-input" type="number" min="10" max="60" value="30" style="width:62px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:5px 8px;" />
         </label>
@@ -243,7 +242,7 @@
   </div>
 
   <script>
-    const stageSelect = document.getElementById("stage-select");
+    const DEFAULT_STAGE = "10 full project";
     const fpsInput = document.getElementById("fps-input");
     const muteCheck = document.getElementById("mute-check");
     const startBtn = document.getElementById("start-btn");
@@ -291,22 +290,8 @@
       }).catch(() => {});
     };
 
-    async function loadStages() {
-      const res = await fetch("/api/stages");
-      const data = await res.json();
-      stageSelect.innerHTML = "";
-      for (const s of data.stages) {
-        const opt = document.createElement("option");
-        opt.value = s;
-        opt.textContent = s;
-        if (s === data.default) opt.selected = true;
-        stageSelect.appendChild(opt);
-      }
-      loadDex();
-    }
-
     async function loadDex() {
-      const stage = stageSelect.value;
+      const stage = DEFAULT_STAGE;
       const res = await fetch(`/api/monsterdex?stage=${encodeURIComponent(stage)}`);
       const data = await res.json();
       dexBody.innerHTML = "";
@@ -364,7 +349,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            stage: stageSelect.value,
+            stage: DEFAULT_STAGE,
             fps: Number(fpsInput.value || 30),
             mute: muteCheck.checked,
           }),
@@ -372,9 +357,9 @@
         const data = await res.json();
         if (!data.ok) {
           errorBox.textContent = data.message || "Failed to start game.";
-          setRunningUI(false, stageSelect.value);
+          setRunningUI(false, DEFAULT_STAGE);
         } else {
-          setRunningUI(true, stageSelect.value);
+          setRunningUI(true, DEFAULT_STAGE);
           screen.focus();
         }
       } finally {
@@ -384,10 +369,8 @@
 
     stopBtn.onclick = async () => {
       await fetch("/api/stop", { method: "POST", body: "{}" });
-      setRunningUI(false, stageSelect.value);
+      setRunningUI(false, DEFAULT_STAGE);
     };
-
-    stageSelect.onchange = loadDex;
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.onclick = () => {
@@ -425,7 +408,7 @@
       }
     });
 
-    loadStages();
+    loadDex();
   </script>
 </body>
 </html>
