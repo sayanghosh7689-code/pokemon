@@ -48,7 +48,7 @@ def main() -> None:
         raise FileNotFoundError(f"Could not find game entrypoint: {main_script}")
 
     os.environ["SDL_VIDEODRIVER"] = "dummy"
-    if args.mute:
+    if args.mute or sys.platform != "win32":
         os.environ["SDL_AUDIODRIVER"] = "dummy"
 
     import pygame  # noqa: E402
@@ -94,6 +94,7 @@ def main() -> None:
     orig_get_just_pressed = getattr(pygame.key, "get_just_pressed", None)
     orig_display_update = pygame.display.update
     orig_display_flip = pygame.display.flip
+    orig_set_mode = pygame.display.set_mode
     orig_clock_cls = pygame.time.Clock
 
     class _CappedClock:
@@ -159,10 +160,16 @@ def main() -> None:
         orig_display_flip()
         capture_frame()
 
+    def hooked_set_mode(*sm_args, **sm_kwargs):
+        surf = orig_set_mode(*sm_args, **sm_kwargs)
+        capture_frame()
+        return surf
+
     pygame.event.get = hooked_event_get
     pygame.key.get_pressed = hooked_get_pressed
     if orig_get_just_pressed is not None:
         pygame.key.get_just_pressed = hooked_get_just_pressed
+    pygame.display.set_mode = hooked_set_mode
     pygame.display.update = hooked_display_update
     pygame.display.flip = hooked_display_flip
     pygame.time.Clock = _CappedClock
