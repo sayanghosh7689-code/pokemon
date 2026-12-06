@@ -115,6 +115,8 @@ def main() -> None:
         surf = pygame.display.get_surface()
         if surf is None:
             return
+        if surf.get_width() > 640:
+            surf = pygame.transform.scale(surf, (640, 360))
         buf = io.BytesIO()
         pygame.image.save(surf, buf, "JPG")
         data = buf.getvalue()

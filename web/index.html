@@ -272,7 +272,7 @@
       const nextFrame = () => {
         if (!isRunning) return;
         streamImg.onload = () => {
-          if (isRunning) pollTimer = setTimeout(nextFrame, 80);
+          if (isRunning) pollTimer = setTimeout(nextFrame, 40);
         };
         streamImg.onerror = () => {
           if (isRunning) pollTimer = setTimeout(nextFrame, 300);
