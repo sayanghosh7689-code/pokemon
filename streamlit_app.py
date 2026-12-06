@@ -410,11 +410,17 @@ export default function (component) {
         const down = (ev) => {
           ev.preventDefault();
           btn.classList.add("pressed");
-          sendInput({ type: "keydown", code: holdCode });
+          if (state.relay) {
+            sendInput({ type: "tap", code: holdCode });
+          } else {
+            sendInput({ type: "keydown", code: holdCode });
+          }
         };
         const up = () => {
           btn.classList.remove("pressed");
-          sendInput({ type: "keyup", code: holdCode });
+          if (!state.relay) {
+            sendInput({ type: "keyup", code: holdCode });
+          }
         };
         btn.addEventListener("pointerdown", down);
         btn.addEventListener("pointerup", up);
@@ -883,7 +889,7 @@ def render_overview(metadata: dict) -> None:
             st.caption("No trainer data in this stage.")
 
 
-@st.fragment(run_every=0.1)
+@st.fragment(run_every=0.5)
 def render_cloud_relay_viewport(manager: GameProcessManager) -> None:
     def _on_relay_input() -> None:
         state_val = st.session_state.get("monster-hunter-relay-viewport")

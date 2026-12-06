@@ -94,6 +94,7 @@ def main() -> None:
     orig_get_just_pressed = getattr(pygame.key, "get_just_pressed", None)
     orig_display_update = pygame.display.update
     orig_display_flip = pygame.display.flip
+    orig_clock_tick = pygame.time.Clock.tick
 
     def capture_frame() -> None:
         nonlocal latest_jpeg, frame_seq, last_encode_time
@@ -154,6 +155,7 @@ def main() -> None:
         pygame.key.get_just_pressed = hooked_get_just_pressed
     pygame.display.update = hooked_display_update
     pygame.display.flip = hooked_display_flip
+    pygame.time.Clock.tick = lambda self, framerate=0: orig_clock_tick(self, framerate or args.fps)
 
     class BridgeHandler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -277,7 +279,7 @@ def main() -> None:
                         elif action == "tap":
                             pending_just_pressed.add(key_code)
                             held_keys.add(key_code)
-                            tap_deadlines[key_code] = time.monotonic() + 0.08
+                            tap_deadlines[key_code] = time.monotonic() + 0.2
                 self._send_json(200, {"ok": True})
                 return
 
